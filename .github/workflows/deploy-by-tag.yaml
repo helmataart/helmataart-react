@@ -3,11 +3,11 @@ name: Deploy Git tag to Kubernetes
 on:
   push:
     tags:
-      - '**'
+      - 'v*'
   workflow_dispatch:
     inputs:
       git_tag:
-        description: Existing Git tag to build and deploy (must be a valid container image tag)
+        description: Existing v-prefixed semantic version tag (e.g. v1.2.3 or v1.2.3-rc.1)
         required: true
         type: string
 
@@ -32,8 +32,9 @@ jobs:
             tag="$GITHUB_REF_NAME"
           fi
 
-          if [[ ! "$tag" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
-            echo "::error::The Git tag must also be a valid container image tag."
+          semver='^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9][0-9]*|[0-9A-Za-z-]*[A-Za-z-][0-9A-Za-z-]*))*)?$'
+          if [[ ${#tag} -gt 128 || ! "$tag" =~ $semver ]]; then
+            echo "::error::The Git tag must be a v-prefixed semantic version without build metadata and at most 128 characters."
             exit 1
           fi
 
